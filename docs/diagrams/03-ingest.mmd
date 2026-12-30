@@ -1,0 +1,16 @@
+flowchart TD
+    D(["data/docs 里的文档<br/>PDF、Markdown、TXT"]) --> S["扫描目录<br/>supported_files，ingest.py:108"]
+    S --> SIG{"embedding 模型、切分参数<br/>或解析器版本变了？<br/>index_signature，ingest.py:52"}
+    SIG -->|变了| CLR["清空后整体重建<br/>ingest.py:82"]
+    SIG -->|没变| HASH
+    CLR --> HASH{"文件哈希和上次一样？<br/>ingest.py:130"}
+    HASH -->|一样| SKIP["跳过，不重新计算向量"]
+    HASH -->|"新文件，或内容变了"| P["解析<br/>提取文字、表格、标题层级、页码<br/>parse.py"]
+    P -.->|"解析失败：扫描件、加密、损坏"| F["记入失败清单<br/>不影响其他文件"]
+    P --> C["切分<br/>有分量的章节独占一块，短小章节相邻合并<br/>表格整块保留，不跨页<br/>chunk.py"]
+    C --> E["每块前面拼上标题路径<br/>再计算向量<br/>_embedding_input，ingest.py:162"]
+    E --> W["写入 SQLite<br/>文档、页面原文、切片的页码和字符位置、向量<br/>store.py:173"]
+    W --> G["代数加一<br/>服务端发现新代数后重新加载"]
+    SKIP --> RM["删除目录里已经不存在的文档<br/>ingest.py:93"]
+    G --> RM
+    RM --> R(["rag ingest 输出：新增、更新、未变化、移除、失败"])

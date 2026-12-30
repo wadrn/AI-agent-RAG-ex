@@ -1,0 +1,31 @@
+// 检索评测集：一行一条。运行 `make eval` 或 `rag eval`。
+// expect_doc 期望命中的文档；keywords 是前 5 条结果里必须出现的词；should_refuse 表示知识库里没有答案、应当拒答。
+// should_refuse 的负例分两种：默认由检索层拒答（明显跑题）；"judge": "model" 表示话题沾边、检索层可能不拒答，
+// 要靠模型在生成时判断证据不足，这类只统计不作为通过条件。
+{"id": "q01", "question": "星岚 X3 耳机单次充电能用多久？", "expect_doc": "manual-x3-earbuds.md", "keywords": ["8 小时"]}
+{"id": "q02", "question": "X3 耳机的防护等级是多少", "expect_doc": "manual-x3-earbuds.md", "keywords": ["IPX5"]}
+{"id": "q03", "question": "每只耳机有多重", "expect_doc": "manual-x3-earbuds.md", "keywords": ["4.6"]}
+{"id": "q04", "question": "右耳双击是什么功能", "expect_doc": "manual-x3-earbuds.md", "keywords": ["接听"]}
+{"id": "q05", "question": "充电仓亮红灯是什么意思", "expect_doc": "manual-x3-earbuds.md", "keywords": ["20%"]}
+{"id": "q06", "question": "耳机一边没有声音怎么办", "expect_doc": "manual-x3-earbuds.md", "keywords": ["合盖"]}
+{"id": "q07", "question": "生鲜食品签收后多久之内可以申请退货", "expect_doc": "refund-policy.md", "keywords": ["48"]}
+{"id": "q08", "question": "定制的商品能七天无理由退货吗", "expect_doc": "refund-policy.md", "keywords": ["定制商品"]}
+{"id": "q09", "question": "退款多久能到账", "expect_doc": "refund-policy.md", "keywords": ["工作日"]}
+{"id": "q10", "question": "无理由退货的运费由谁承担", "expect_doc": "refund-policy.md", "keywords": ["用户承担"]}
+{"id": "q11", "question": "一周里哪几天可以发版", "expect_doc": "engineering-handbook.md", "keywords": ["周二"]}
+{"id": "q12", "question": "线上核心功能整体挂了，多久之内要响应", "expect_doc": "engineering-handbook.md", "keywords": ["5 分钟"]}
+{"id": "q13", "question": "青云 X300 的电池容量是多少", "expect_doc": "product-specs.pdf", "keywords": ["5160"]}
+{"id": "q14", "question": "青云手机整机保修期多长", "expect_doc": "product-specs.pdf", "keywords": ["36 个月"]}
+{"id": "q15", "question": "How long is the warranty for the X3 earbuds?", "expect_doc": "manual-x3-earbuds.md", "keywords": ["12 个月"]}
+{"id": "q16", "question": "P1 项目的检索命中率要求达到多少", "expect_doc": "blueprint-10-weeks.pdf", "keywords": ["0.85"]}
+{"id": "q17", "question": "评测需要准备哪三件东西", "expect_doc": "blueprint-10-weeks.pdf", "keywords": ["问题集", "判定脚本", "回归"]}
+// 下面几条是口语化的短问法，答案落在只有一两句话的小节里，最容易在切分时被埋掉
+{"id": "q18", "question": "X3 耳机防水吗", "expect_doc": "manual-x3-earbuds.md", "keywords": ["IPX5"]}
+{"id": "q19", "question": "耳机的保修期是多久", "expect_doc": "manual-x3-earbuds.md", "keywords": ["12 个月"]}
+{"id": "q20", "question": "充电仓的灯一直亮红色是什么意思", "expect_doc": "manual-x3-earbuds.md", "keywords": ["20%"]}
+{"id": "q21", "question": "怎么把耳机恢复出厂设置", "expect_doc": "manual-x3-earbuds.md", "keywords": ["10 秒"]}
+{"id": "q22", "question": "买完没几天就降价了能补差价吗", "expect_doc": "refund-policy.md", "keywords": ["7 天"]}
+{"id": "n01", "question": "帮我写一首关于秋天的诗", "should_refuse": true}
+{"id": "n02", "question": "今天上海的天气怎么样", "should_refuse": true}
+{"id": "n03", "question": "公司每年有几天带薪年假", "should_refuse": true, "judge": "model"}
+{"id": "n04", "question": "Python 里怎么把列表去重", "should_refuse": true, "judge": "model"}

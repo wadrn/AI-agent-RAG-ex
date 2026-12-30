@@ -1,0 +1,23 @@
+flowchart TD
+    A(["answer_stream 开始<br/>chat.py:98"]) --> B{"有对话历史<br/>且接入了模型？"}
+    B -->|是| C["改写追问为独立检索词<br/>rewrite_query，llm.py:200"]
+    C -->|"改写失败，用原问题"| E
+    C -->|改写成功| E
+    B -->|否| E["检索<br/>Retriever.search，retrieval.py:102"]
+    E --> F{"最高相似度低于阈值<br/>且没有精确命中的型号？<br/>retrieval.py:126"}
+    F -->|是| G["refuse<br/>说明加最接近的 3 段<br/>chat.py:127"]
+    F -->|否| H["sources<br/>发出前 5 段的位置信息<br/>chat.py:130"]
+    H --> I{"接入了模型？"}
+    I -->|否| J["离线模式<br/>从片段里摘出最相关的句子<br/>extractive_answer，chat.py:62"]
+    I -->|是| K["模型流式回答<br/>CitationStream 规范化引用<br/>chat.py:158"]
+    K --> L{"模型调用结果"}
+    L -->|正常结束| M
+    L -->|"出错，且还没输出文字"| N["degraded<br/>说明原因，降级为片段摘录<br/>chat.py:185"]
+    L -->|"输出到一半中断"| O["error<br/>保留已输出内容，标记不完整<br/>chat.py:190"]
+    L -->|"模型以安全理由拒答"| P["error<br/>模型拒绝回答<br/>chat.py:177"]
+    N --> M["校验引用编号<br/>cited_numbers，citations.py:19<br/>chat.py:193"]
+    J --> M
+    M --> Q(["done<br/>模式、引用、用量、耗时"])
+    G --> S(["结束"])
+    O --> T(["结束，没有 done"])
+    P --> T

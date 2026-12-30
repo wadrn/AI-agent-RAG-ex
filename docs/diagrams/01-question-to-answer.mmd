@@ -1,0 +1,56 @@
+sequenceDiagram
+    autonumber
+    actor U as 用户
+    participant FE as 前端 React
+    participant API as HTTP 接口 api.py
+    participant CH as 编排 chat.py
+    participant RT as 检索 retrieval.py
+    participant DB as 索引 store.py
+    participant LM as 模型层 llm.py
+    participant M as GLM-5.4
+
+    U->>FE: 输入问题，按 Enter
+    Note over FE: 同一时刻只发一个请求<br/>取已完成的对话作为 history
+    FE->>API: POST /api/chat，带 question 和 history
+    Note over API: 校验长度<br/>确认索引非空且 embedding 模型一致
+    alt 提问不合法，或索引为空，或模型不一致
+        API-->>FE: HTTP 422 或 409，带可读的中文原因，流程结束
+    end
+    API->>CH: answer_stream
+    opt 有对话历史，且已接入模型
+        CH->>LM: rewrite_query，把追问改写成独立的检索词
+        LM->>M: structured，要求返回 JSON
+        M-->>LM: 改写后的检索词
+        LM-->>CH: 成功用新检索词，失败用原问题
+        CH-->>FE: status rewrite
+    end
+    CH-->>FE: status retrieve
+    CH->>RT: search 检索词
+    RT->>DB: 读取切片、向量和页码
+    DB-->>RT: 全部切片
+    Note over RT: 向量 top-20 和关键词 top-20<br/>RRF 融合，去掉近似重复
+    RT-->>CH: 候选片段和相似度
+    alt 最高相似度低于阈值，且没有精确命中的型号
+        CH-->>FE: refuse，附最接近的 3 段，不调用模型
+    else 找到相关片段
+        CH-->>FE: sources，前 5 段的文档、页码、章节和位置
+        CH->>LM: stream，系统规则加历史加编号片段加问题
+        LM->>M: messages.stream 流式请求
+        loop 每到达一小段文字
+            M-->>LM: 文字片段
+            LM-->>CH: delta
+            Note over CH: 规范化引用标记<br/>不输出半个标记
+            CH-->>FE: delta 文字
+            Note over FE: applyEvent 更新状态并重绘
+        end
+        M-->>LM: 结束信号和 token 用量
+        LM-->>CH: done
+        Note over CH: 校验引用编号是否都指向真实来源
+        CH-->>FE: done，模式、引用、用量、耗时
+    end
+    Note over FE: 显示耗时、token 和引用<br/>流中途断开则标记不完整
+    U->>FE: 点击回答里的引用标记
+    FE->>API: GET 该文档的某一页
+    API->>DB: 取页面原文
+    API-->>FE: 页面文本
+    Note over FE: 按字符位置高亮被引用的片段
